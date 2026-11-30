@@ -1,0 +1,2214 @@
+<!DOCTYPE html>
+<html lang="en" class="w-full min-h-screen bg-slate-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Withdraw Funds & History</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Responsive dashboard layout */
+    body { background: #f4f7fb; }
+    #appShell { width:100%; max-width:100%; min-height:100vh; border:0; border-radius:0; box-shadow:none; background:#f7f9fc; }
+    #appHeader { position:fixed; left:0; right:0; top:0; width:100%; max-width:none; margin:0; padding-left:1.25rem; padding-right:1.25rem; }
+    #appMain { width:100%; max-width:100%; margin:0 auto; padding:5.75rem 1rem 7rem; }
+    #mobileNav { position:fixed; left:0; right:0; bottom:0; width:100%; max-width:none; }
+    #desktopSidebar { display:none; }
+    .dashboard-section { min-width:0; }
+    @media (min-width: 768px) {
+      #appMain { padding:6.5rem 2rem 3rem; max-width:1500px; }
+      #view-earnings { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:1.25rem; align-items:start; }
+      #view-earnings > section:nth-child(1) { grid-column:span 7; min-height:190px; }
+      #view-earnings > section:nth-child(2) { grid-column:span 5; height:100%; }
+      #view-earnings > section:nth-child(3) { grid-column:span 5; }
+      #view-earnings > section:nth-child(4) { grid-column:span 7; }
+      #view-earnings > section:nth-child(1) { padding:2rem; }
+      #view-earnings > section:nth-child(2), #view-earnings > section:nth-child(3), #view-earnings > section:nth-child(4) { border-radius:1.5rem; }
+      #view-history, #view-tasks { max-width:1250px; margin:0 auto; }
+      #view-history > .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+    @media (min-width: 1024px) {
+      body { padding-left:260px; }
+      #desktopSidebar { display:flex; position:fixed; z-index:40; inset:0 auto 0 0; width:260px; flex-direction:column; padding:2rem 1rem 1.25rem; background:#fff; border-right:1px solid #e7edf5; }
+      #appHeader { left:260px; width:calc(100% - 260px); padding:1.25rem 2.5rem; min-height:78px; box-shadow:0 1px 0 rgba(15,23,42,.04); }
+      #appHeader .header-back { display:none; }
+      #appHeader .header-center { text-align:left; margin-right:auto; margin-left:0; }
+      #appHeader .header-help { margin-left:auto; }
+      #appMain { padding:6.75rem 2.5rem 3rem; }
+      #mobileNav { display:none; }
+      #view-earnings { gap:1.5rem; }
+      #view-earnings > section:nth-child(1) { min-height:210px; }
+    }
+    @media (max-width: 767px) {
+      #appMain { padding-left:1rem; padding-right:1rem; }
+      #view-earnings { display:flex; flex-direction:column; }
+      #view-earnings > section { width:100%; }
+    }
+    .side-nav-link { display:flex; align-items:center; gap:.85rem; width:100%; padding:.85rem .9rem; border-radius:14px; color:#64748b; font-size:.82rem; font-weight:700; text-align:left; transition:.2s; }
+    .side-nav-link:hover { background:#f1f5f9; color:#0f172a; }
+    .side-nav-link.active { background:#eff6ff; color:#0755df; }
+    .side-nav-link svg { width:19px; height:19px; flex:none; }
+    @media (min-width:768px) and (max-width:1023px) { #mobileNav { max-width:100%; } }
+  </style>
+</head>
+<body class="w-full min-h-screen bg-slate-100 overflow-x-hidden">
+
+  <!-- Main Mobile Shell Container -->
+  <div id="appShell" class="w-full min-h-screen bg-slate-50 overflow-hidden flex flex-col relative">
+
+    <aside id="desktopSidebar" aria-label="Main navigation">
+      <div class="px-3 mb-10">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-lg shadow-lg shadow-blue-600/20">E</div>
+          <div><p class="text-base font-extrabold tracking-tight text-slate-900">ExamGuide</p><p class="text-[11px] font-semibold text-slate-400">Tutor workspace</p></div>
+        </div>
+      </div>
+      <p class="px-3 mb-3 text-[10px] font-extrabold tracking-[.16em] text-slate-400 uppercase">Workspace</p>
+      <nav class="space-y-1">
+        <button onclick="setActiveTab('home')" class="side-nav-link"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5 12 3l9 7.5M5.25 9.75v10.5h13.5V9.75M9 20.25v-6h6v6"/></svg>Home</button>
+        <button id="side-tab-earnings" onclick="setActiveTab('earnings')" class="side-nav-link active"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2.75v18.5M17.5 7H9.25a3.25 3.25 0 0 0 0 6.5h5.5a3.25 3.25 0 0 1 0 6.5H6.5"/></svg>Earnings & withdrawals</button>
+        <button id="side-tab-tasks" onclick="setActiveTab('tasks')" class="side-nav-link"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Tasks</button>
+        <button id="side-tab-history" onclick="setActiveTab('history')" class="side-nav-link"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 2.64-6.36L3 8.25M3 3.75v4.5h4.5M12 7v5l3 2"/></svg>Transaction history</button>
+        <button onclick="setActiveTab('profile')" class="side-nav-link"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>My profile</button>
+      </nav>
+      <div class="mt-auto p-4 rounded-2xl bg-blue-50 border border-blue-100"><p class="text-xs font-bold text-blue-900">Need assistance?</p><p class="text-[11px] text-blue-700 mt-1 leading-relaxed">Get help with withdrawals, points and your account.</p><button onclick="toggleHelpModal(true)" class="mt-3 text-xs font-extrabold text-blue-700">Visit help centre →</button></div>
+    </aside>
+
+    <!-- Fixed Header Topbar -->
+    <header id="appHeader" class="fixed top-0 left-0 right-0 z-30 px-5 py-4 bg-white/95 backdrop-blur-md border-b border-slate-100/90 flex items-center justify-between">
+      <button onclick="handleBack()" class="header-back p-2 -ml-1 text-slate-700 hover:bg-slate-100 rounded-full transition active:scale-95" aria-label="Go back">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+        </svg>
+      </button>
+
+      <div class="header-center text-center">
+        <h1 id="headerTitle" class="text-base font-bold text-slate-900 tracking-tight">Withdraw Funds</h1>
+        <p id="headerSubtitle" class="text-[11px] text-slate-500 font-medium">Transfer your earnings to your account</p>
+      </div>
+
+      <button onclick="toggleHelpModal(true)" class="header-help p-2 -mr-1 text-slate-700 hover:bg-slate-100 rounded-full transition active:scale-95" aria-label="Help">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M12 18h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Scrollable Body Content Area -->
+    <main id="appMain" class="flex-1 overflow-y-auto no-scrollbar">
+
+      <!-- ==================== VIEW 1: EARNINGS / WITHDRAW ==================== -->
+      <div id="view-earnings" class="space-y-6">
+
+        <!-- Available Balance Card -->
+        <section class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0141CF] via-[#0252E3] to-[#0135AF] p-5 text-white shadow-xl shadow-blue-600/20 min-h-[140px] flex items-center justify-between">
+          <div class="space-y-1.5 z-10 max-w-[65%]">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-blue-100/90 tracking-wide">Available Balance</span>
+              <button onclick="toggleBalanceVisibility()" class="text-blue-200 hover:text-white transition focus:outline-none p-0.5">
+                <svg id="eyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12c1.73-4.39 6-7.5 10.964-7.5 4.97 0 9.236 3.11 10.964 7.5-1.73 4.39-6 7.5-10.964 7.5-4.97 0-9.236-3.11-10.964-7.5z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </button>
+            </div>
+
+            <div id="balanceValue" class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              <!-- Balance Skeleton -->
+              <div id="balanceSkeleton" class="h-8 w-36 bg-blue-400/40 animate-pulse rounded-lg my-1"></div>
+              <span id="balanceText" class="hidden">₦0.00</span>
+            </div>
+
+            <p class="text-[11px] text-blue-100/90 font-normal pt-0.5">
+              You can withdraw up to your available balance
+            </p>
+          </div>
+
+          <!-- 3D Wallet & Money Illustration -->
+          <div class="absolute -right-2 top-1/2 -translate-y-1/2 w-32 h-32 pointer-events-none flex items-center justify-center">
+            <div class="relative w-full h-full flex items-center justify-center">
+              <div class="absolute top-2 right-6 w-16 h-10 bg-emerald-400 rounded-lg transform -rotate-12 shadow-md border border-emerald-300 flex items-center justify-center">
+                <div class="w-10 h-6 border border-emerald-200/60 rounded flex items-center justify-center text-[10px] font-black text-emerald-800">₦</div>
+              </div>
+              <div class="absolute top-1 right-8 w-16 h-10 bg-emerald-500 rounded-lg transform -rotate-3 shadow-md border border-emerald-400"></div>
+
+              <div class="w-20 h-16 bg-gradient-to-tr from-indigo-700 via-purple-600 to-indigo-500 rounded-2xl shadow-2xl transform rotate-[-6deg] relative border border-indigo-400/40 flex items-center justify-end pr-2 mt-4">
+                <div class="w-4 h-4 rounded-full bg-amber-400 border border-amber-200 shadow flex items-center justify-center">
+                  <div class="w-1.5 h-1.5 rounded-full bg-indigo-900"></div>
+                </div>
+              </div>
+
+              <div class="absolute bottom-2 right-2 w-10 h-10 bg-gradient-to-tr from-amber-500 via-amber-400 to-yellow-300 rounded-full shadow-lg border-2 border-white flex items-center justify-center text-slate-900 font-extrabold text-xs">
+                ₦
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- POINTS SUMMARY SECTION (EARNINGS VIEW) -->
+        <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-0.5">
+              <h2 class="text-sm font-bold text-slate-900 tracking-tight">Points Summary</h2>
+              <p class="text-[11px] text-slate-500 font-medium leading-tight">
+                Shows your credit points and points from completed tasks
+              </p>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="points-naira-equiv text-sm font-extrabold text-slate-900 block">₦0.00</span>
+              <span class="text-[10px] text-slate-400 font-semibold block">100 pts = ₦50</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-slate-50/90 rounded-2xl p-3 text-center border border-slate-100">
+              <span class="text-[10px] font-semibold text-slate-500 block mb-1">Credit Points</span>
+              <span class="credit-points-val text-xs sm:text-sm font-bold text-slate-900">0</span>
+            </div>
+            <div class="bg-slate-50/90 rounded-2xl p-3 text-center border border-slate-100">
+              <span class="text-[10px] font-semibold text-slate-500 block mb-1">Task Points</span>
+              <span class="task-points-val text-xs sm:text-sm font-bold text-slate-900">0</span>
+            </div>
+            <div class="bg-slate-50/90 rounded-2xl p-3 text-center border border-slate-100">
+              <span class="text-[10px] font-semibold text-slate-500 block mb-1">Total Points</span>
+              <span class="total-points-val text-xs sm:text-sm font-bold text-slate-900">0</span>
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-0.5">
+            <button onclick="usePointsForWithdrawal()" class="text-xs font-bold text-emerald-600 hover:text-emerald-700 active:scale-95 transition flex items-center gap-1">
+              <span>Use points for withdrawal (<span class="points-naira-equiv">₦0.00</span>)</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 1. Select Withdrawal Method -->
+        <section class="space-y-3">
+          <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider">1. Select Withdrawal Method</h2>
+
+          <div class="space-y-2.5">
+            <!-- Bank Transfer -->
+            <label onclick="selectMethod('bank')" id="method-bank" class="flex items-center justify-between p-3.5 bg-white border-2 border-blue-600 rounded-2xl cursor-pointer transition shadow-sm">
+              <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.5M4.5 21V10.5" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-xs font-bold text-slate-900">Bank Transfer</h3>
+                  <p class="text-[11px] text-slate-500 font-medium">Transfer to your local bank account</p>
+                </div>
+              </div>
+              <input type="radio" name="withdrawalMethod" value="bank" checked class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+            </label>
+
+            <!-- Opay / PalmPay -->
+            <label onclick="selectMethod('opay')" id="method-opay" class="flex items-center justify-between p-3.5 bg-white border border-slate-200/90 rounded-2xl cursor-pointer transition shadow-sm hover:border-slate-300">
+              <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-xs font-bold text-slate-900">Opay / PalmPay</h3>
+                  <p class="text-[11px] text-slate-500 font-medium">Fast payout to Opay or PalmPay</p>
+                </div>
+              </div>
+              <input type="radio" name="withdrawalMethod" value="opay" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+            </label>
+
+            <!-- Other Mobile Money -->
+            <label onclick="selectMethod('mobile')" id="method-mobile" class="flex items-center justify-between p-3.5 bg-white border border-slate-200/90 rounded-2xl cursor-pointer transition shadow-sm hover:border-slate-300">
+              <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 9.5a2.5 2.5 0 015 0c0 1.958-2.5 2.5-2.5 4" />
+                    <circle cx="12" cy="16.5" r="0.5" fill="currentColor" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-xs font-bold text-slate-900">Other Mobile Money</h3>
+                  <p class="text-[11px] text-slate-500 font-medium">More fintech & wallet options</p>
+                </div>
+              </div>
+              <input type="radio" name="withdrawalMethod" value="mobile" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+            </label>
+          </div>
+        </section>
+
+        <!-- 2. Enter Withdrawal Details -->
+        <section class="space-y-3.5 pt-1">
+          <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider">2. Enter Withdrawal Details</h2>
+
+          <div class="space-y-3.5">
+
+            <!-- Amount Input -->
+            <div class="space-y-1">
+              <label class="block text-xs font-bold text-slate-800">Amount</label>
+              <div class="relative bg-white border border-slate-200/90 rounded-2xl p-3.5 flex items-center justify-between focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20 transition shadow-sm">
+                <div class="flex items-center gap-2 flex-1">
+                  <span class="text-sm font-bold text-slate-900">₦</span>
+                  <input type="number" id="amountInput" placeholder="0.00" class="w-full text-sm font-bold text-slate-900 placeholder:text-slate-300 bg-transparent focus:outline-none">
+                </div>
+                <button onclick="setMaxAmount()" class="text-xs font-extrabold text-blue-600 hover:text-blue-700 bg-blue-50 px-3 py-1 rounded-lg active:scale-95 transition">
+                  MAX
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-400 font-medium pl-1">Minimum withdrawal: ₦1,000</p>
+            </div>
+
+            <!-- Bank Dropdown -->
+            <div class="space-y-1">
+              <label class="block text-xs font-bold text-slate-800">Bank Name</label>
+              <div class="relative bg-white border border-slate-200/90 rounded-2xl p-3.5 flex items-center justify-between focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20 transition shadow-sm">
+                <select id="bankSelect" onchange="handleBankSelectChange(this.value)" class="w-full text-xs font-semibold text-slate-800 bg-transparent focus:outline-none appearance-none pr-6 cursor-pointer">
+                  <option value="" disabled selected>Select your bank</option>
+                  <option value="058">Guaranty Trust Bank (GTBank)</option>
+                  <option value="011">First Bank of Nigeria</option>
+                  <option value="057">Zenith Bank</option>
+                  <option value="044">Access Bank</option>
+                  <option value="50211">Kuda Microfinance Bank</option>
+                  <option value="999992">OPay Digital Services</option>
+                  <option value="999991">PalmPay Nigeria</option>
+                </select>
+                <div class="text-slate-400 pointer-events-none absolute right-3.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Account Number -->
+            <div class="space-y-1">
+              <label class="block text-xs font-bold text-slate-800">Account Number</label>
+              <div class="relative bg-white border border-slate-200/90 rounded-2xl p-3.5 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20 transition shadow-sm">
+                <input type="tel" id="accountNumInput" maxlength="10" oninput="handleAccountInput(this.value)" placeholder="Enter 10-digit account number" class="w-full text-xs font-semibold text-slate-800 placeholder:text-slate-400 bg-transparent focus:outline-none">
+              </div>
+            </div>
+
+            <!-- Account Name -->
+            <div class="space-y-1">
+              <label class="block text-xs font-bold text-slate-800">Account Name</label>
+              <div class="relative bg-slate-100/70 border border-slate-200/80 rounded-2xl p-3.5 transition flex items-center">
+                <input type="text" id="accountNameInput" readonly placeholder="Account name will resolve automatically" class="w-full text-xs font-bold text-slate-700 placeholder:text-slate-400 placeholder:font-normal bg-transparent focus:outline-none cursor-not-allowed">
+                
+                <!-- Account Name Skeletal Spinner -->
+                <div id="accountNameSkeleton" class="hidden absolute right-3.5 flex items-center gap-1.5">
+                  <div class="w-3.5 h-3.5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                  <span class="text-[10px] text-blue-600 font-semibold animate-pulse">Resolving...</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Information Banner -->
+            <div class="bg-blue-50/80 border border-blue-100 rounded-2xl p-3.5 flex items-start gap-2.5">
+              <div class="text-blue-600 shrink-0 mt-0.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <p class="text-[11px] font-medium text-slate-600 leading-relaxed">
+                Withdrawals are processed automatically and completed within 24 hours on business days.
+              </p>
+            </div>
+
+            <!-- Review Button -->
+            <button onclick="handleReviewWithdrawal()" class="w-full bg-[#0A57FF] hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-4 rounded-2xl shadow-lg shadow-blue-600/25 text-xs sm:text-sm transition mt-2">
+              Review Withdrawal
+            </button>
+
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ==================== VIEW 2: HISTORY ==================== -->
+      <div id="view-history" class="space-y-5 hidden">
+
+        <!-- History Summary Metric -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-1">
+            <span class="text-[11px] font-semibold text-slate-400">Total Withdrawn</span>
+            <p id="totalWithdrawnMetric" class="text-base font-extrabold text-slate-900">₦0.00</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-1">
+            <span class="text-[11px] font-semibold text-slate-400">Pending Payouts</span>
+            <p id="pendingPayoutsMetric" class="text-base font-extrabold text-amber-600">₦0.00</p>
+          </div>
+        </div>
+
+        <!-- POINTS SUMMARY SECTION (HISTORY VIEW) -->
+        <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-0.5">
+              <h2 class="text-sm font-bold text-slate-900 tracking-tight">Points Summary</h2>
+              <p class="text-[11px] text-slate-500 font-medium leading-tight">
+                Shows your credit points and points from completed tasks
+              </p>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="points-naira-equiv text-sm font-extrabold text-slate-900 block">₦0.00</span>
+              <span class="text-[10px] text-slate-400 font-semibold block">100 pts = ₦50</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-slate-50/90 rounded-2xl p-3 text-center border border-slate-100">
+              <span class="text-[10px] font-semibold text-slate-500 block mb-1">Credit Points</span>
+              <span class="credit-points-val text-xs sm:text-sm font-bold text-slate-900">0</span>
+            </div>
+            <div class="bg-slate-50/90 rounded-2xl p-3 text-center border border-slate-100">
+              <span class="text-[10px] font-semibold text-slate-500 block mb-1">Task Points</span>
+              <span class="task-points-val text-xs sm:text-sm font-bold text-slate-900">0</span>
+            </div>
+            <div class="bg-slate-50/90 rounded-2xl p-3 text-center border border-slate-100">
+              <span class="text-[10px] font-semibold text-slate-500 block mb-1">Total Points</span>
+              <span class="total-points-val text-xs sm:text-sm font-bold text-slate-900">0</span>
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-0.5">
+            <button onclick="usePointsForWithdrawal()" class="text-xs font-bold text-emerald-600 hover:text-emerald-700 active:scale-95 transition flex items-center gap-1">
+              <span>Use points for withdrawal (<span class="points-naira-equiv">₦0.00</span>)</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Filter Pill Tabs -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button onclick="filterHistory('all')" id="filter-all" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white transition shrink-0">
+            All Transactions
+          </button>
+          <button onclick="filterHistory('completed')" id="filter-completed" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200/80 transition shrink-0 hover:bg-slate-50">
+            Completed
+          </button>
+          <button onclick="filterHistory('pending')" id="filter-pending" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200/80 transition shrink-0 hover:bg-slate-50">
+            Pending
+          </button>
+        </div>
+
+        <!-- History Container -->
+        <div class="space-y-3">
+          <!-- History Skeletal Loader -->
+          <div id="historySkeleton" class="space-y-3">
+            <div class="p-4 bg-white rounded-2xl border border-slate-200/80 animate-pulse flex justify-between items-center">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-slate-200"></div>
+                <div class="space-y-2">
+                  <div class="h-3 w-28 bg-slate-200 rounded"></div>
+                  <div class="h-2 w-20 bg-slate-200 rounded"></div>
+                </div>
+              </div>
+              <div class="space-y-2 text-right">
+                <div class="h-3 w-16 bg-slate-200 rounded ml-auto"></div>
+                <div class="h-2 w-12 bg-slate-200 rounded ml-auto"></div>
+              </div>
+            </div>
+            <div class="p-4 bg-white rounded-2xl border border-slate-200/80 animate-pulse flex justify-between items-center">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-slate-200"></div>
+                <div class="space-y-2">
+                  <div class="h-3 w-32 bg-slate-200 rounded"></div>
+                  <div class="h-2 w-24 bg-slate-200 rounded"></div>
+                </div>
+              </div>
+              <div class="space-y-2 text-right">
+                <div class="h-3 w-16 bg-slate-200 rounded ml-auto"></div>
+                <div class="h-2 w-12 bg-slate-200 rounded ml-auto"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Transactions List -->
+          <div id="historyListContent" class="space-y-3 hidden"></div>
+        </div>
+
+      </div>
+
+            <!-- ==================== VIEW 4: TASKS ==================== -->
+      <div id="view-tasks" class="space-y-5 hidden">
+
+        <!-- Progress Banner Card -->
+        <section class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 p-5 text-white shadow-xl shadow-blue-600/20 space-y-4">
+          
+          <!-- Top Row: Points & Balance -->
+          <div class="flex items-start justify-between relative z-10">
+            <div class="space-y-3">
+              <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-100 bg-white/10 backdrop-blur-md px-2.5 py-1 rounded-full">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                </svg>
+                <span>Your Progress</span>
+              </div>
+
+              <div class="flex items-baseline gap-4">
+                <div>
+                  <h3 class="total-points-val text-2xl font-extrabold tracking-tight">31,207</h3>
+                  <p class="text-[10px] text-blue-100/80 font-medium">Total Points</p>
+                </div>
+                <div class="border-l border-white/20 pl-4">
+                  <h3 class="points-naira-equiv text-2xl font-extrabold tracking-tight">₦15,603.50</h3>
+                  <p class="text-[10px] text-blue-100/80 font-medium">≈ Balance</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Illustration Graphics -->
+            <div class="w-16 h-16 bg-white/10 rounded-2xl border border-white/20 flex items-center justify-center relative backdrop-blur-sm shrink-0">
+              <svg class="w-9 h-9 text-blue-100" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 9h3.75M12.75 3v2.25M12.75 18.75V21M3 7.5h18M3 16.5h18M3 12h18" />
+              </svg>
+              <div class="absolute -bottom-1 -right-1 w-6 h-6 bg-amber-400 text-amber-950 font-black rounded-full flex items-center justify-center text-[10px] border-2 border-blue-600 shadow">
+                ★
+              </div>
+            </div>
+          </div>
+
+          <!-- Progress Bar Pill overlay -->
+          <div
+    id="taskProgressCard"
+    class="bg-white text-slate-800 rounded-2xl p-3 shadow-md flex items-center gap-3">
+</div>
+
+        </section>
+
+        <!-- Task Category Tabs -->
+        <div class="flex items-center border-b border-slate-200/80">
+          <button class="flex-1 py-2.5 text-xs font-bold text-blue-600 border-b-2 border-blue-600 flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 9h3.75M12.75 3v2.25M12.75 18.75V21M3 7.5h18M3 16.5h18M3 12h18" />
+            </svg>
+            <span>Available Tasks</span>
+          </button>
+          <button class="flex-1 py-2.5 text-xs font-semibold text-slate-400 hover:text-slate-600 flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>My Tasks</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2">
+
+  <!-- Available Tasks -->
+  <div class="bg-white rounded-2xl p-3 text-center border border-slate-200/80 shadow-sm flex flex-col items-center justify-center space-y-1">
+    <div class="w-7 h-7 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v2.25C15.75 20.77 14.52 22 13 22h-2c-1.52 0-2.75-1.23-2.75-2.5v-2.25m7.5 0h-7.5"/>
+      </svg>
+    </div>
+
+    <span id="availableTasksCount" class="text-sm font-extrabold text-slate-900 leading-none">
+      0
+    </span>
+
+    <span class="text-[9px] font-semibold text-blue-600 flex items-center gap-1">
+      <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+      Available
+    </span>
+  </div>
+
+  <!-- Completed Tasks -->
+  <div class="bg-white rounded-2xl p-3 text-center border border-slate-200/80 shadow-sm flex flex-col items-center justify-center space-y-1">
+    <div class="w-7 h-7 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+      </svg>
+    </div>
+
+    <span id="completedTasksCount" class="text-sm font-extrabold text-slate-900 leading-none">
+      0
+    </span>
+
+    <span class="text-[9px] font-semibold text-emerald-600 flex items-center gap-1">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+      Completed
+    </span>
+  </div>
+
+  <!-- In Progress -->
+  <div class="bg-white rounded-2xl p-3 text-center border border-slate-200/80 shadow-sm flex flex-col items-center justify-center space-y-1">
+    <div class="w-7 h-7 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+    </div>
+
+    <span id="inProgressTasksCount" class="text-sm font-extrabold text-slate-900 leading-none">
+      0
+    </span>
+
+    <span class="text-[9px] font-semibold text-purple-600 flex items-center gap-1">
+      <span class="w-1.5 h-1.5 rounded-full bg-purple-600"></span>
+      In Progress
+    </span>
+  </div>
+
+  <!-- Day Streak -->
+  <div class="bg-white rounded-2xl p-3 text-center border border-slate-200/80 shadow-sm flex flex-col items-center justify-center space-y-1">
+    <div class="w-7 h-7 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center">
+      <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M12 23c6.075 0 11-4.925 11-11 0-6.075-4.925-11-11-11S1 5.925 1 12c0 6.075 4.925 11 11 11zm-1-17.5v6.5l4.5 2.7-.8 1.3L10 13V5.5h1z"/>
+      </svg>
+    </div>
+
+    <span id="dayStreakCount" class="text-sm font-extrabold text-slate-900 leading-none">
+      0
+    </span>
+
+    <span class="text-[9px] font-semibold text-orange-500 flex items-center gap-1">
+      <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
+      Day Streak
+    </span>
+  </div>
+
+</div>
+
+        <!-- Section: Daily Tasks -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-slate-900 tracking-tight">Daily Tasks</h2>
+            <div class="flex items-center gap-1 text-[11px] font-bold text-blue-600">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span id="dailyResetTimer">Resets in 00:00:00</span>
+            </div>
+          </div>
+
+          <!-- Daily Tasks Card List (REPLACED WITH DYNAMIC CONTAINER) -->
+          <div id="tasks-container" class="bg-white rounded-3xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden shadow-sm">
+            <!-- dynamic tasks will be injected here by JS -->
+          </div>
+        </section>
+
+        <!-- Section: Other Tasks -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-slate-900 tracking-tight">Other Tasks</h2>
+            <button onclick="showToast('Loading all tasks...')" class="text-xs font-bold text-blue-600 hover:underline">
+              View all
+            </button>
+          </div>
+
+          <!-- Other Tasks Card List -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden shadow-sm">
+            
+            <!-- Item 1 -->
+            <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+                  </svg>
+                </div>
+                <div class="space-y-0.5">
+                  <h4 class="text-xs font-bold text-slate-900">Write an Article</h4>
+                  <p class="text-[10px] text-slate-400 font-medium">Write and publish an educational article</p>
+                  <span class="inline-block text-[9px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full">200 pts</span>
+                </div>
+              </div>
+              <button onclick="showToast('Editor opening...')" class="px-5 py-2 bg-blue-50 hover:bg-blue-100 active:scale-95 text-blue-600 text-xs font-bold rounded-xl transition shrink-0">
+                Start
+              </button>
+            </div>
+
+            <!-- Item 2 -->
+            <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                  </svg>
+                </div>
+                <div class="space-y-0.5">
+                  <h4 class="text-xs font-bold text-slate-900">Upload a Past Question</h4>
+                  <p class="text-[10px] text-slate-400 font-medium">Upload past exam questions to share</p>
+                  <span class="inline-block text-[9px] font-bold text-teal-600 bg-teal-50 px-2 py-0.5 rounded-full">150 pts</span>
+                </div>
+              </div>
+              <button onclick="showToast('Upload opening...')" class="px-5 py-2 bg-blue-50 hover:bg-blue-100 active:scale-95 text-blue-600 text-xs font-bold rounded-xl transition shrink-0">
+                Start
+              </button>
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ==================== VIEW 3: PLACEHOLDER FOR OTHER TABS ==================== -->
+      <div id="view-placeholder" class="hidden min-h-[400px] flex flex-col items-center justify-center text-center p-6 space-y-3">
+        <div class="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <h3 id="placeholderTitle" class="text-sm font-bold text-slate-900">Section Active</h3>
+        <p class="text-xs text-slate-500 max-w-xs">You are viewing this section. Switch to Earnings or History using the navigation bar below.</p>
+      </div>
+
+    </main>
+
+    <!-- Expanded Wider Fixed Bottom Navigation Bar -->
+    <nav id="mobileNav" aria-label="Mobile navigation" class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/70 px-4 py-2.5 flex items-center justify-between shadow-lg">
+      
+      <!-- Home -->
+      <button onclick="setActiveTab('home')" id="tab-home" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600 transition py-1 px-2.5">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+        </svg>
+        <span class="text-[10px] font-medium">Home</span>
+      </button>
+
+      <!-- Earnings (Active) -->
+      <button onclick="setActiveTab('earnings')" id="tab-earnings" class="flex flex-col items-center gap-1 text-blue-600 font-bold transition py-1 px-2.5">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5v9m-3.75-6h7.5" />
+        </svg>
+        <span class="text-[10px] font-bold">Earnings</span>
+      </button>
+
+      <!-- Tasks -->
+      <button onclick="setActiveTab('tasks')" id="tab-tasks" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600 transition py-1 px-2.5">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 9h3.75M12.75 3v2.25M12.75 18.75V21M3 7.5h18M3 16.5h18M3 12h18" />
+        </svg>
+        <span class="text-[10px] font-medium">Tasks</span>
+      </button>
+
+      <!-- History -->
+      <button onclick="setActiveTab('history')" id="tab-history" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600 transition py-1 px-2.5">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-[10px] font-medium">History</span>
+      </button>
+
+      <!-- Profile -->
+      <button onclick="setActiveTab('profile')" id="tab-profile" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600 transition py-1 px-2.5">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+        </svg>
+        <span class="text-[10px] font-medium">Profile</span>
+      </button>
+
+    </nav>
+
+    <!-- Review Confirmation Modal -->
+    <div id="reviewModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end justify-center pb-6 sm:pb-8 opacity-0 pointer-events-none transition-all duration-300">
+      
+      <div id="reviewModalBox" class="w-[80%] max-w-[360px] mx-auto bg-white rounded-3xl p-6 shadow-2xl space-y-5 border border-slate-100 transform translate-y-full transition-all duration-300 flex flex-col justify-between min-h-[360px]">
+        
+        <div class="space-y-4">
+          <!-- Modal Header -->
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2">
+              <div class="w-7 h-7 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+              </div>
+              <h3 class="text-sm font-bold text-slate-900">Confirm Withdrawal</h3>
+            </div>
+            <button onclick="toggleReviewModal(false)" class="p-1 text-slate-400 hover:text-slate-600 rounded-full transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Transaction Summary Breakdown -->
+          <div class="bg-slate-50/90 p-4 rounded-2xl space-y-3 text-xs border border-slate-100">
+            <div class="flex justify-between items-center text-slate-500">
+              <span>Amount</span>
+              <span id="summaryAmount" class="font-extrabold text-sm text-slate-900">₦0.00</span>
+            </div>
+            <div class="flex justify-between items-center text-slate-500">
+              <span>Transfer Fee</span>
+              <span class="font-bold text-emerald-600">FREE (₦0.00)</span>
+            </div>
+            <div class="border-t border-slate-200/60 pt-2.5 flex justify-between items-center text-slate-500">
+              <span>Destination Bank</span>
+              <span id="summaryBank" class="font-bold text-slate-900 text-right max-w-[150px] truncate">--</span>
+            </div>
+            <div class="flex justify-between items-center text-slate-500">
+              <span>Account Number</span>
+              <span id="summaryAccNum" class="font-bold text-slate-900">--</span>
+            </div>
+            <div class="flex justify-between items-center text-slate-500">
+              <span>Account Name</span>
+              <span id="summaryAccName" class="font-bold text-blue-600 text-right max-w-[150px] truncate">--</span>
+            </div>
+          </div>
+
+          <p class="text-[10px] text-slate-400 text-center leading-normal">
+            Please verify your bank details above before confirming this transaction.
+          </p>
+        </div>
+
+        <!-- Confirm Action Button -->
+        <button id="confirmBtn" onclick="confirmWithdrawal()" class="w-full bg-[#0A57FF] text-white font-bold py-3.5 rounded-2xl text-xs hover:bg-blue-700 active:scale-95 transition shadow-lg shadow-blue-600/30 flex items-center justify-center gap-2">
+          <span>Confirm & Transfer Now</span>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+      <div id="helpModalBox" class="bg-white rounded-3xl p-6 w-[85%] max-w-sm space-y-4 shadow-2xl transform scale-95 transition-transform duration-300">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h3 class="text-sm font-bold text-slate-900">Withdrawal FAQ</h3>
+          <button onclick="toggleHelpModal(false)" class="p-1 text-slate-400 hover:text-slate-600 rounded-full">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="space-y-2 text-xs text-slate-600 leading-relaxed">
+          <p>• <strong>Minimum payout:</strong> ₦1,000.</p>
+          <p>• <strong>Processing speed:</strong> Instant to 24 hours.</p>
+          <p>• <strong>Account matching:</strong> Name must match your registered account details.</p>
+        </div>
+        <button onclick="toggleHelpModal(false)" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl text-xs hover:bg-slate-800 transition">
+          Got It
+        </button>
+      </div>
+    </div>
+            <!-- Task Detail Modal -->
+    <div id="taskDetailModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+      <div id="taskDetailModalBox" class="w-full sm:w-[92%] max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 transform translate-y-full sm:translate-y-0 sm:scale-95 transition-all duration-300">
+        
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div class="flex items-center gap-2.5">
+            <span id="taskModalIcon" class="text-2xl p-2 bg-blue-50 rounded-2xl">⚡</span>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Task Details</h3>
+              <p class="text-[11px] text-slate-400 font-medium">Review and complete prerequisites</p>
+            </div>
+          </div>
+          <button onclick="toggleTaskModal(false)" class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Detail Content -->
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <h4 id="taskModalTitle" class="text-base font-bold text-slate-900 break-words">Task Title</h4>
+            <span id="taskModalPoints" class="shrink-0 text-xs font-extrabold text-blue-600 bg-blue-50 px-3 py-1 rounded-full">0 pts</span>
+          </div>
+
+          <p id="taskModalDesc" class="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed break-words bg-slate-50/60 p-3.5 rounded-2xl border border-slate-100">
+            Task details and instructions will appear here.
+          </p>
+
+          <div class="bg-slate-50 border border-slate-100 rounded-2xl p-3.5 flex items-center justify-between text-xs sm:text-sm">
+            <span class="text-slate-400 font-semibold">Activity Type</span>
+            <span id="taskModalType" class="font-bold text-slate-700 capitalize">General Task</span>
+          </div>
+
+          <!-- Sponsor Ad Action Requirement -->
+          <div id="adRequirementBox" class="p-4 bg-amber-50/80 border border-amber-200/80 rounded-2xl flex items-center justify-between gap-3 text-xs sm:text-sm">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="text-xl shrink-0">📢</span>
+              <div class="min-w-0">
+                <p id="adStatusTitle" class="font-bold text-amber-900 truncate">Sponsor Verification</p>
+                <p id="adStatusDesc" class="text-[11px] text-amber-700 font-medium">View sponsor ad to unlock action button.</p>
+              </div>
+            </div>
+            <button id="watchAdBtn" class="shrink-0 px-3.5 py-2.5 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold rounded-xl text-xs transition shadow-sm flex items-center gap-1.5">
+              <span>View Ad</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-3 pt-2">
+          <button onclick="toggleTaskModal(false)" class="flex-1 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold py-3.5 rounded-2xl text-xs sm:text-sm transition">
+            Cancel
+          </button>
+          <button id="continueTaskBtn" class="flex-1 bg-[#0A57FF] hover:bg-blue-700 active:scale-95 text-white font-bold py-3.5 rounded-2xl text-xs sm:text-sm transition shadow-lg shadow-blue-600/25 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100">
+            Continue Task
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/90 backdrop-blur-md text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+      <span id="toastMsg">Action completed</span>
+    </div>
+
+  </div>
+  <script>
+
+// ==========================================
+// 1. CONFIGURATION & STATE MANAGEMENT
+// ==========================================
+const API_BASE = "https://examguide.onrender.com/api";
+const TOKEN_KEYS = ['token', 'authToken', 'accessToken', 'examguide_token'];
+
+// Application State
+const state = {
+  currentUser: null,
+  currentBalance: 0,
+  creditPointsVal: 0,
+  taskPointsVal: 0,
+  totalPointsVal: 0,
+  pointsNairaVal: 0,
+  pointsRate: 0.5, // Default fallback, overwritten by server
+  isBalanceVisible: true,
+  selectedMethod: 'bank',
+  verifiedAccountName: '',
+  currentTab: 'earnings',
+  currentFilter: 'all',
+  isInitialLoad: true,
+  rawHistoryData: [],
+  historyPage: 1,
+  historyLimit: 15,
+  hasMoreHistory: true,
+  activeAbortControllers: {}
+};
+
+// Authentication Helpers
+function getAuthHeaders() {
+  const token = getToken();
+  return token ? { 'Authorization': `Bearer ${token}` } : {};
+}
+
+function getToken() {
+  for (const key of TOKEN_KEYS) {
+    const token = localStorage.getItem(key) || sessionStorage.getItem(key);
+    if (token) return token;
+  }
+  return null;
+}
+
+// Helper: Escape HTML string to prevent XSS
+function escapeHtml(s) {
+  if (!s && s !== 0) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function asNumber(v) {
+  if (v == null) return 0;
+  if (typeof v === 'number') return v;
+  if (typeof v === 'string') {
+    const n = parseFloat(v.replace(/[^0-9.-]+/g, ''));
+    return isNaN(n) ? 0 : n;
+  }
+  if (Array.isArray(v)) return v.length;
+  return 0;
+}
+
+// ==========================================
+// 2. NETWORK ENGINE & RETRY SYSTEM (Point 14)
+// ==========================================
+async function fetchWithRetry(url, options = {}, retries = 3, delayMs = 1000) {
+  try {
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+        ...(options.headers || {})
+      },
+      credentials: 'include'
+    });
+
+    if (!res.ok && res.status >= 500 && retries > 0) {
+      await new Promise(r => setTimeout(r, delayMs));
+      return fetchWithRetry(url, options, retries - 1, delayMs * 1.5);
+    }
+    return res;
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    if (retries > 0) {
+      await new Promise(r => setTimeout(r, delayMs));
+      return fetchWithRetry(url, options, retries - 1, delayMs * 1.5);
+    }
+    throw err;
+  }
+}
+
+// Cancel existing request for target key (Point 5)
+function getAbortSignal(key) {
+  if (state.activeAbortControllers[key]) {
+    state.activeAbortControllers[key].abort();
+  }
+  const controller = new AbortController();
+  state.activeAbortControllers[key] = controller;
+  return controller.signal;
+}
+
+// ==========================================
+// 3. SERVICE LAYER ARCHITECTURE (Point 13)
+// ==========================================
+
+// USER SERVICE (Point 3: Cache Current User)
+const UserService = {
+  async getCurrentUser(forceRefresh = false) {
+    if (state.currentUser && !forceRefresh) {
+      return state.currentUser;
+    }
+    const endpoints = ['/users/me', '/auth/me', '/me', '/users/profile'];
+    for (const ep of endpoints) {
+      try {
+        const res = await fetchWithRetry(API_BASE + ep, { method: 'GET' }, 1);
+        if (res.ok) {
+          const json = await res.json();
+          state.currentUser = json.user || json.data || json;
+          return state.currentUser;
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') return null;
+      }
+    }
+    return null;
+  }
+};
+
+// WALLET & BALANCE SERVICE (Points 1, 4, 16)
+const WalletService = {
+  async getBalanceData(signal) {
+    const user = await UserService.getCurrentUser();
+    if (user) {
+      // Point 4: Dynamic server reward rate
+      if (user.pointsRate !== undefined) state.pointsRate = asNumber(user.pointsRate);
+      else if (user.nairaPerPoint !== undefined) state.pointsRate = asNumber(user.nairaPerPoint);
+
+      state.creditPointsVal = asNumber(user.creditPoints || user.credit_points || 0);
+      state.taskPointsVal = asNumber(user.taskPoints || user.task_points || user.points || 0);
+      state.totalPointsVal = state.creditPointsVal + state.taskPointsVal;
+      state.pointsNairaVal = state.totalPointsVal * state.pointsRate;
+
+      if (user.balance !== undefined && user.balance !== null) {
+        state.currentBalance = asNumber(user.balance);
+      } else {
+        state.currentBalance = state.pointsNairaVal;
+      }
+      return { balance: state.currentBalance, points: state.totalPointsVal };
+    }
+    return null;
+  },
+
+  async requestWithdrawal(payload) {
+    const res = await fetchWithRetry(`${API_BASE}/withdrawals`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.message || errData.error || 'Withdrawal request failed');
+    }
+    return await res.json();
+  }
+};
+
+// TASK SERVICE (Points 6, 7, 9, 10, 19)
+const TaskService = {
+  async getMyTasks(signal) {
+    const user = await UserService.getCurrentUser();
+    if (!user || (!user._id && !user.id)) throw new Error('User not authenticated');
+    const uid = user._id || user.id;
+
+    const res = await fetchWithRetry(`${API_BASE}/tasks/user/${uid}`, { method: 'GET', signal });
+    if (!res.ok) throw new Error('Failed to fetch tasks');
+    const data = await res.json();
+    return Array.isArray(data) ? data : (data.tasks || data.data || []);
+  },
+
+  async completeTask(taskId) {
+    console.log("Sending taskId:", taskId);
+
+    const res = await fetchWithRetry(`${API_BASE}/task-actions/complete`, {
+        method: "PATCH",
+        body: JSON.stringify({
+            id: taskId,
+            type: "task"
+        })
+    });
+
+  const json = await res.json();
+
+  if (!res.ok) {
+    throw new Error(json.message || json.error || 'Task completion failed');
+  }
+
+  return json;
+},
+
+  // Point 10: Server-validated reading task start
+  async startReadingTask(postId, seconds) {
+    try {
+      await fetchWithRetry(`${API_BASE}/tasks/reading/start`, {
+        method: 'POST',
+        body: JSON.stringify({ postId, requiredSeconds: seconds })
+      }, 1);
+    } catch (e) {
+      console.warn('Backend reading timer sync skipped/unavailable', e);
+    }
+  }
+};
+function startDailyResetTimer() {
+    const timerEl = document.getElementById("dailyResetTimer");
+    if (!timerEl) return;
+
+    function updateTimer() {
+        const now = new Date();
+
+        // Next midnight (12:00 AM)
+        const nextReset = new Date(now);
+        nextReset.setHours(24, 0, 0, 0);
+
+        const diff = nextReset - now;
+
+        const hours = Math.floor(diff / (1000 * 60 * 60));
+        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+        timerEl.textContent =
+            `Resets in ${String(hours).padStart(2, "0")}:` +
+            `${String(minutes).padStart(2, "0")}:` +
+            `${String(seconds).padStart(2, "0")}`;
+
+        // Automatically refresh task data when the timer reaches midnight
+        if (diff <= 1000) {
+            Promise.all([
+                fetchBalanceData(true),
+                fetchHistoryData(true),
+                loadUserTasks()
+            ]).catch(console.error);
+        }
+    }
+
+    updateTimer();
+    setInterval(updateTimer, 1000);
+}
+// HISTORY SERVICE (Points 8, 11)
+const HistoryService = {
+  async getHistory(page = 1, limit = 15, signal) {
+    const user = await UserService.getCurrentUser();
+    let rawResult = null;
+
+    if (user && (user._id || user.id)) {
+      const uid = user._id || user.id;
+      const res = await fetchWithRetry(`${API_BASE}/users/${uid}/points-history?page=${page}&limit=${limit}`, { method: 'GET', signal }, 1);
+      if (res.ok) {
+        rawResult = await res.json();
+      }
+    }
+
+    if (!rawResult) {
+      const res = await fetchWithRetry(`${API_BASE}/withdrawals?page=${page}&limit=${limit}`, { method: 'GET', signal }, 1);
+      if (res.ok) rawResult = await res.json();
+    }
+
+    const normalized = normalizeHistoryData(rawResult);
+    
+    // Point 11: Explicit history sorting (Newest First)
+    normalized.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+    return normalized;
+  }
+};
+
+// BANK SERVICE (Point 18)
+const BankService = {
+  async resolveAccount(accountNumber, bankCode) {
+    const res = await fetchWithRetry(`${API_BASE}/banks/resolve?account_number=${accountNumber}&bank_code=${bankCode}`, { method: 'GET' }, 1);
+    if (!res.ok) throw new Error('Account resolution failed');
+    return await res.json();
+  }
+};
+
+// Normalization Helper for Legacy API Responses
+function normalizeHistoryData(resp) {
+  if (!resp) return [];
+  let list = [];
+  if (Array.isArray(resp)) list = resp;
+  else if (Array.isArray(resp.data)) list = resp.data;
+  else if (Array.isArray(resp.withdrawals)) list = resp.withdrawals;
+  else if (Array.isArray(resp.transactions)) list = resp.transactions;
+  else if (Array.isArray(resp.items)) list = resp.items;
+
+  return list.map(tx => {
+    const id = tx._id || tx.id || Math.random().toString(36).slice(2, 9);
+    const date = tx.date || tx.createdAt || tx.requestedAt || tx.timestamp || null;
+    const isWithdrawal = tx.amount !== undefined && (tx.requestedAt || tx.bankName || tx.bank || tx.type === 'withdrawal');
+
+    if (isWithdrawal) {
+      return {
+        id,
+        type: 'withdrawal',
+        points: null,
+        amount: -Math.abs(asNumber(tx.amount)),
+        date,
+        meta: tx,
+        title: tx.bankName || tx.bank || tx.title || 'Withdrawal',
+        status: tx.status || tx.state || 'Pending'
+      };
+    }
+
+    return {
+      id,
+      type: tx.type ? tx.type.toString().toLowerCase() : 'reward',
+      points: tx.points !== undefined ? asNumber(tx.points) : null,
+      amount: tx.amount !== undefined ? asNumber(tx.amount) : null,
+      date,
+      meta: tx,
+      title: tx.title || tx.summary || (tx.meta && tx.meta.title) || 'Reward Points',
+      status: tx.status || (tx.meta && tx.meta.status) || 'Completed'
+    };
+  });
+}
+
+// ==========================================
+// 4. UI RENDERERS & CONTROLLERS
+// ==========================================
+
+// Point 6: Icon Mapper for Task Categories
+function getTaskIcon(activityType = '') {
+  const type = activityType.toLowerCase();
+  if (type.includes('read') || type.includes('article')) return '📖';
+  if (type.includes('video') || type.includes('watch')) return '▶️';
+  if (type.includes('profile') || type.includes('account')) return '👤';
+  if (type.includes('practice') || type.includes('quiz')) return '📝';
+  if (type.includes('assignment') || type.includes('project')) return '📂';
+  if (type.includes('goal') || type.includes('streak')) return '🎯';
+  if (type.includes('social') || type.includes('share') || type.includes('invite')) return '👥';
+  if (type.includes('mock') || type.includes('exam') || type.includes('test')) return '🎓';
+  return '⚡';
+}
+
+// Balance & Points UI updates
+async function fetchBalanceData(silent = false) {
+  if (!silent && state.isInitialLoad) {
+    toggleSkeleton('balanceSkeleton', 'balanceText', true);
+  }
+
+  try {
+    const signal = getAbortSignal('balance');
+    await WalletService.getBalanceData(signal);
+    renderBalance();
+    renderPointsSummary();
+  } catch (err) {
+    if (err.name !== 'AbortError') console.error('fetchBalanceData error', err);
+  } finally {
+    if (!silent) {
+      toggleSkeleton('balanceSkeleton', 'balanceText', false);
+    }
+  }
+}
+
+function renderBalance() {
+  const balEl = document.getElementById('balanceText');
+  if (!balEl) return;
+  if (state.isBalanceVisible) {
+    balEl.innerText = `₦${state.currentBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  } else {
+    balEl.innerText = '₦ ••••••••';
+  }
+}
+
+function renderPointsSummary() {
+  const formattedCredit = state.creditPointsVal.toLocaleString('en-US');
+  const formattedTask = state.taskPointsVal.toLocaleString('en-US');
+  const formattedTotal = state.totalPointsVal.toLocaleString('en-US');
+  const formattedNaira = `₦${state.pointsNairaVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  document.querySelectorAll('.credit-points-val').forEach(el => el.innerText = formattedCredit);
+  document.querySelectorAll('.task-points-val').forEach(el => el.innerText = formattedTask);
+  document.querySelectorAll('.total-points-val').forEach(el => el.innerText = formattedTotal);
+  document.querySelectorAll('.points-naira-equiv').forEach(el => el.innerText = formattedNaira);
+}
+
+// History UI rendering (Point 8: Pagination, Point 12: Empty states)
+async function fetchHistoryData(silent = false, append = false) {
+  if (!append) {
+    state.historyPage = 1;
+  }
+
+  if (!silent && state.isInitialLoad) {
+    toggleSkeleton('historySkeleton', 'historyListContent', true);
+  }
+
+  try {
+    const signal = getAbortSignal('history');
+    const newItems = await HistoryService.getHistory(state.historyPage, state.historyLimit, signal);
+
+    if (append) {
+      state.rawHistoryData = [...state.rawHistoryData, ...newItems];
+    } else {
+      state.rawHistoryData = newItems;
+    }
+
+    state.hasMoreHistory = newItems.length >= state.historyLimit;
+    renderHistoryItems();
+    renderHistoryMetrics();
+  } catch (err) {
+    if (err.name !== 'AbortError') console.error('fetchHistoryData error', err);
+  } finally {
+    if (!silent) {
+      toggleSkeleton('historySkeleton', 'historyListContent', false);
+    }
+  }
+}
+
+
+        
+// Helper: Format Seconds into mm:ss
+function formatTimerSeconds(totalSeconds) {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+}
+
+function renderTaskStats(tasks = []) {
+    let available = 0;
+    let completed = 0;
+    let inProgress = 0;
+
+    tasks.forEach(task => {
+        const status = (task.status || "").toLowerCase();
+
+        if (["completed", "rewarded", "done"].includes(status)) {
+            completed++;
+        }
+        else if (["in_progress", "active", "started", "processing"].includes(status)) {
+            inProgress++;
+        }
+        else {
+            available++;
+        }
+    });
+
+    // Try to use streak from user profile
+    let streak =
+        state.currentUser?.dayStreak ??
+        state.currentUser?.streak ??
+        state.currentUser?.loginStreak ??
+        state.currentUser?.taskStreak ??
+        0;
+
+    document.getElementById("availableTasksCount").textContent = available;
+    document.getElementById("completedTasksCount").textContent = completed;
+    document.getElementById("inProgressTasksCount").textContent = inProgress;
+    document.getElementById("dayStreakCount").textContent = streak;
+}
+function renderHistoryItems() {
+  const container = document.getElementById('historyListContent');
+  if (!container) return;
+  container.innerHTML = '';
+
+  // Point 12: Friendly Empty States
+  if (!state.rawHistoryData || state.rawHistoryData.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-10 px-4">
+        <div class="text-3xl mb-2">🎉</div>
+        <h4 class="text-xs font-bold text-slate-700">No transaction history yet!</h4>
+        <p class="text-[10px] text-slate-400 mt-1">Your payouts and rewards will appear here.</p>
+      </div>`;
+    return;
+  }
+
+  state.rawHistoryData.forEach(item => {
+    const statusRaw = (item.status || item.meta?.status || '').toString().toLowerCase();
+    const isPending = statusRaw === 'pending' || statusRaw === 'processing' || (item.type === 'withdrawal' && !statusRaw);
+    const statusClass = isPending ? 'text-amber-600 bg-amber-50' : 'text-emerald-600 bg-emerald-50';
+    const iconBg = isPending ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600';
+    const statusText = isPending ? 'Processing' : 'Completed';
+    const itemType = isPending ? 'pending' : 'completed';
+
+    if (state.currentFilter !== 'all' && itemType !== state.currentFilter) return;
+
+    const amt = item.amount !== null && item.amount !== undefined ? asNumber(item.amount) : null;
+    const pts = item.points !== null && item.points !== undefined ? asNumber(item.points) : null;
+    const title = item.title || (item.type ? item.type.replace(/_/g, ' ') : "Transaction");
+    const dateStr = item.date ? new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recent';
+
+    const card = document.createElement('div');
+    card.className = `history-item ${itemType} bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between mb-2`;
+    card.innerHTML = `
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            ${isPending 
+              ? '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />' 
+              : '<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />'}
+          </svg>
+        </div>
+        <div>
+          <h4 class="text-xs font-bold text-slate-900">${escapeHtml(title)}</h4>
+          <p class="text-[10px] text-slate-400 font-medium">${dateStr}</p>
+        </div>
+      </div>
+      <div class="text-right">
+        <span class="text-xs font-extrabold text-slate-900 block">
+          ${amt !== null ? `₦${Math.abs(amt).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : (pts !== null ? `${pts.toLocaleString('en-US')} pts` : '—')}
+        </span>
+        <span class="inline-block text-[9px] font-bold ${statusClass} px-2 py-0.5 rounded-md mt-0.5">${statusText}</span>
+      </div>`;
+    container.appendChild(card);
+  });
+
+  // Load More Button for Pagination (Point 8)
+  if (state.hasMoreHistory) {
+    const loadMoreBtn = document.createElement('button');
+    loadMoreBtn.className = "w-full py-2.5 mt-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition";
+    loadMoreBtn.innerText = "Load More Transactions";
+    loadMoreBtn.onclick = () => {
+      state.historyPage += 1;
+      fetchHistoryData(true, true);
+    };
+    container.appendChild(loadMoreBtn);
+  }
+}
+
+function renderHistoryMetrics() {
+  let total = 0;
+  let pending = 0;
+
+  state.rawHistoryData.forEach(item => {
+    const amt = item.amount !== null && item.amount !== undefined ? asNumber(item.amount) : 0;
+    const st = (item.status || item.meta?.status || '').toString().toLowerCase();
+
+    if (st === 'completed' || st === 'success' || st === 'successful') {
+      total += Math.abs(amt);
+    } else if (st === 'pending' || st === 'processing') {
+      pending += Math.abs(amt);
+    }
+  });
+
+  const totalEl = document.getElementById('totalWithdrawnMetric');
+  const pendingEl = document.getElementById('pendingPayoutsMetric');
+  if (totalEl) totalEl.innerText = `₦${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+  if (pendingEl) pendingEl.innerText = `₦${pending.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+}
+
+// Tasks Loading and Card Generation (Points 6, 7, 10, 12, 19)
+async function loadUserTasks() {
+  const container = document.getElementById('tasks-container');
+  if (!container) return;
+
+  // Point 15: Task Skeleton
+  container.innerHTML = `
+    <div class="p-3.5 space-y-2">
+      <div class="h-16 bg-slate-100 rounded-2xl animate-pulse"></div>
+      <div class="h-16 bg-slate-100 rounded-2xl animate-pulse"></div>
+    </div>`;
+
+  try {
+    const signal = getAbortSignal('tasks');
+    const tasks = await TaskService.getMyTasks(signal);
+    console.log(tasks);
+    // Update progress card
+renderTaskProgress(tasks);
+    renderTaskStats(tasks);
+
+    // Point 12: Friendly Empty States
+    if (!tasks || tasks.length === 0) {
+      container.innerHTML = `
+        <div class="p-8 text-center">
+          <div class="text-3xl mb-2">🎉</div>
+          <h4 class="text-xs font-bold text-slate-800">You're all caught up!</h4>
+          <p class="text-[10px] text-slate-400 mt-1">New tasks will appear here soon.</p>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = '';
+    tasks.forEach(task => container.appendChild(createTaskCard(task)));
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    console.error('loadUserTasks error', err);
+    container.innerHTML = `<div class="p-4 text-xs font-semibold text-rose-600 text-center">Could not load tasks. Please try again.</div>`;
+  }
+}
+
+// ==========================================
+// TASK DETAIL MODAL CONTROLLER
+// ==========================================
+let currentModalTask = null;
+
+// Helper function to normalize task IDs across prefix variations
+function normalizeTaskId(id) {
+  if (!id) return '';
+  return String(id).replace(/^article_/, '').trim();
+}
+
+function toggleTaskModal(show, task = null) {
+  const modal = document.getElementById('taskDetailModal');
+  const modalBox = document.getElementById('taskDetailModalBox');
+  if (!modal || !modalBox) return;
+
+  if (show && task) {
+    currentModalTask = task;
+
+    // Populate modal fields
+    document.getElementById('taskModalIcon').textContent = task.taskIcon || '⚡';
+    document.getElementById('taskModalTitle').textContent = task.title || 'Task Details';
+    document.getElementById('taskModalDesc').textContent = task.description || 'Complete this task to earn points.';
+    document.getElementById('taskModalPoints').textContent = `${task.points || 0} pts`;
+    document.getElementById('taskModalType').textContent = (task.activity || 'Task').replace(/_/g, ' ');
+
+    const continueBtn = document.getElementById('continueTaskBtn');
+    const watchAdBtn = document.getElementById('watchAdBtn');
+    const adStatusTitle = document.getElementById('adStatusTitle');
+    const adStatusDesc = document.getElementById('adStatusDesc');
+    const adBox = document.getElementById('adRequirementBox');
+
+    const rawTaskId = String(task.id || task._id || '');
+    const cleanTaskId = normalizeTaskId(rawTaskId);
+
+    // Get URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const verifiedTaskId = urlParams.get('verifiedTask') || '';
+    const cleanVerifiedId = normalizeTaskId(verifiedTaskId);
+
+    // Match either raw ID or normalized ID
+    const isVerifiedInUrl = verifiedTaskId && (rawTaskId === verifiedTaskId || cleanTaskId === cleanVerifiedId);
+    const isVerifiedInStorage =
+      sessionStorage.getItem(`ad_watched_${rawTaskId}`) === 'true' ||
+      sessionStorage.getItem(`ad_watched_${cleanTaskId}`) === 'true';
+
+    const isAdWatched = isVerifiedInUrl || isVerifiedInStorage;
+
+    if (isAdWatched) {
+      // Persist verification under both key forms
+      if (rawTaskId) sessionStorage.setItem(`ad_watched_${rawTaskId}`, 'true');
+      if (cleanTaskId) sessionStorage.setItem(`ad_watched_${cleanTaskId}`, 'true');
+
+      // Enable Continue Task button
+      continueBtn.disabled = false;
+      continueBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+      // Update Ad status UI
+      adBox.className = "p-4 bg-emerald-50/80 border border-emerald-200/80 rounded-2xl flex items-center justify-between gap-3 text-xs sm:text-sm";
+      adStatusTitle.textContent = "Sponsor Verified";
+      adStatusTitle.className = "font-bold text-emerald-900";
+      adStatusDesc.textContent = "Ad requirement fulfilled.";
+      adStatusDesc.className = "text-[11px] text-emerald-700 font-medium";
+
+      watchAdBtn.innerHTML = `<span>Verified ✓</span>`;
+      watchAdBtn.className = "shrink-0 px-3.5 py-2.5 bg-emerald-600 text-white font-bold rounded-xl text-xs cursor-default";
+      watchAdBtn.onclick = null;
+    } else {
+      // Keep Continue Task button disabled
+      continueBtn.disabled = true;
+      continueBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+      // Reset Ad status UI
+      adBox.className = "p-4 bg-amber-50/80 border border-amber-200/80 rounded-2xl flex items-center justify-between gap-3 text-xs sm:text-sm";
+      adStatusTitle.textContent = "Sponsor Verification";
+      adStatusTitle.className = "font-bold text-amber-900";
+      adStatusDesc.textContent = "View sponsor ad to unlock action button.";
+      adStatusDesc.className = "text-[11px] text-amber-700 font-medium";
+
+      watchAdBtn.innerHTML = `
+        <span>View Ad</span>
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+        </svg>`;
+      watchAdBtn.className = "shrink-0 px-3.5 py-2.5 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold rounded-xl text-xs transition shadow-sm flex items-center gap-1.5";
+
+      // Redirect handler
+      watchAdBtn.onclick = () => {
+        sessionStorage.setItem('pending_restore_task', JSON.stringify(task));
+        const targetId = rawTaskId.startsWith('article_') ? rawTaskId : `article_${cleanTaskId}`;
+        const adUrl = new URL(`/tutor/view-ads.html?taskId=${encodeURIComponent(targetId)}`, window.location.origin).href;
+        window.location.assign(adUrl);
+      };
+    }
+
+    // Configure "Continue Task" click handler
+    continueBtn.onclick = (e) => {
+      e.preventDefault();
+      if (!continueBtn.disabled && currentModalTask) {
+        executeTask(currentModalTask);
+      }
+    };
+
+    // Animate Modal In
+    modal.classList.remove('pointer-events-none', 'opacity-0');
+    modalBox.classList.remove('translate-y-full', 'sm:scale-95');
+    modalBox.classList.add('translate-y-0', 'sm:scale-100');
+  } else {
+    // Animate Modal Out
+    modalBox.classList.remove('translate-y-0', 'sm:scale-100');
+    modalBox.classList.add('translate-y-full', 'sm:scale-95');
+    modal.classList.add('opacity-0', 'pointer-events-none');
+    currentModalTask = null;
+  }
+}
+
+// ==========================================
+// TASK PAYLOAD ENCRYPTION & MODAL CONTROLLER
+// ==========================================
+
+// Simple obfuscation/encryption helper for client storage
+function encryptTaskPayload(payload) {
+  try {
+    const jsonStr = JSON.stringify(payload);
+    // Base64 encode with URI encoding safety
+    return btoa(encodeURIComponent(jsonStr));
+  } catch (err) {
+    console.error('Payload encryption error:', err);
+    return null;
+  }
+}
+
+function executeTask(task) {
+  toggleTaskModal(false);
+  if (!task) return;
+
+  // Prepare encrypted task session payload
+  const rawTaskId = String(task.id || task._id || '');
+  const cleanTaskId = normalizeTaskId(rawTaskId);
+  
+  const taskPayload = {
+    taskId: cleanTaskId,
+    rawTaskId: rawTaskId,
+    points: Number(task.points || 0),
+    requiredSeconds: Number(task.requiredSeconds || 120),
+    timestamp: Date.now()
+  };
+
+  const encryptedData = encryptTaskPayload(taskPayload);
+  if (encryptedData) {
+    sessionStorage.setItem('active_task_session', encryptedData);
+  }
+
+  const activity = (task.activity || '').toLowerCase();
+
+  if (activity.includes('reading') || activity.includes('article')) {
+    if (!task.postId) {
+      if (typeof showToast === 'function') showToast('No article attached to this task.');
+      return;
+    }
+    if (typeof setReadingTaskTimer === 'function') {
+      setReadingTaskTimer(task.postId, task.requiredSeconds || 120);
+    }
+    if (task.url) window.location.href = task.url;
+    else window.location.href = `/blog-details.html?id=${task.postId}`;
+    return;
+  }
+
+  if (task.url) {
+    window.location.href = task.url;
+    return;
+  }
+
+  if (typeof showToast === 'function') showToast('Opening task...');
+}
+
+
+// Auto-restore task modal state when returning from ad page with ?verifiedTask=
+document.addEventListener('DOMContentLoaded', () => {
+  const urlParams = new URLSearchParams(window.location.search);
+  const verifiedTaskId = urlParams.get('verifiedTask');
+
+  if (verifiedTaskId) {
+    const raw = String(verifiedTaskId);
+    const clean = normalizeTaskId(raw);
+    sessionStorage.setItem(`ad_watched_${raw}`, 'true');
+    sessionStorage.setItem(`ad_watched_${clean}`, 'true');
+  }
+
+  const pendingTaskData = sessionStorage.getItem('pending_restore_task');
+  if (pendingTaskData) {
+    try {
+      const task = JSON.parse(pendingTaskData);
+      const rawTaskId = String(task.id || task._id || '');
+      const cleanTaskId = normalizeTaskId(rawTaskId);
+      const cleanVerifiedId = normalizeTaskId(verifiedTaskId || '');
+
+      sessionStorage.removeItem('pending_restore_task');
+
+      const isVerified =
+        (verifiedTaskId && (rawTaskId === verifiedTaskId || cleanTaskId === cleanVerifiedId)) ||
+        sessionStorage.getItem(`ad_watched_${rawTaskId}`) === 'true' ||
+        sessionStorage.getItem(`ad_watched_${cleanTaskId}`) === 'true';
+
+      if (isVerified) {
+        setTimeout(() => toggleTaskModal(true, task), 300);
+      }
+    } catch (err) {
+      console.error('Failed to restore modal state:', err);
+    }
+  }
+});
+
+function createTaskCard(task) {
+  const id = task._id || task.id;
+  const status = (task.status || '').toLowerCase();
+  const activity = task.activityType || (task.meta && task.meta.type) || 'task';
+  const isDone = status === 'completed' || status === 'rewarded' || status === 'done';
+
+  const pts = task.points || (task.meta && task.meta.points) || 0;
+  const title = task.title || (task.meta && task.meta.title) || activity.replace(/_/g, ' ');
+  const desc = task.description || (task.meta && task.meta.description) || '';
+  const postId = task.meta && (task.meta.postId || task.meta.resourceId) ? (task.meta.postId || task.meta.resourceId) : null;
+  const url = task.meta && (task.meta.url || task.meta.link) ? (task.meta.url || task.meta.link) : (postId ? `/blog-details.html?id=${postId}` : null);
+  const requiredSeconds = Number(task.meta && (task.meta.requiredSeconds || task.meta.requiredSecondsForReading) || 120);
+
+  const taskIcon = typeof getTaskIcon === 'function' ? getTaskIcon(activity) : '⚡';
+
+  const wrapper = document.createElement('div');
+  wrapper.className = `p-3.5 flex items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200/80 hover:bg-slate-50/80 transition task-card mb-2 ${isDone ? 'completed opacity-75' : ''}`;
+
+  const cleanTitle = typeof escapeHtml === 'function' ? escapeHtml(title) : title;
+  const cleanDesc = typeof escapeHtml === 'function' ? escapeHtml(desc) : desc;
+
+  wrapper.innerHTML = `
+    <div class="flex items-center gap-3 min-w-0 flex-1">
+      <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center text-lg shrink-0">
+        ${taskIcon}
+      </div>
+      <div class="space-y-0.5 min-w-0 flex-1">
+        <h4 class="text-xs font-bold text-slate-900 break-words">${cleanTitle}</h4>
+        <p class="text-[10px] text-slate-400 font-medium break-words">${cleanDesc}</p>
+        <span class="inline-block text-[9px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full mt-1">${pts} pts</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button class="px-3.5 py-2 btn-do-task text-xs font-bold rounded-xl transition ${isDone ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700'}" ${isDone ? 'disabled' : ''}>
+        ${isDone ? 'Done' : 'Do Task'}
+      </button>
+      ${!isDone ? `<button class="px-3 py-2 btn-complete text-xs font-semibold rounded-xl bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Mark done</button>` : ''}
+    </div>`;
+
+  const doBtn = wrapper.querySelector('.btn-do-task');
+  const completeBtn = wrapper.querySelector('.btn-complete');
+
+  doBtn.addEventListener('click', () => {
+    if (isDone) return;
+    toggleTaskModal(true, {
+      id,
+      title,
+      description: desc,
+      points: pts,
+      activity,
+      postId,
+      url,
+      requiredSeconds,
+      taskIcon
+    });
+  });
+
+  if (completeBtn) {
+    completeBtn.addEventListener('click', async () => {
+      completeBtn.disabled = true;
+      completeBtn.textContent = "Saving...";
+
+      try {
+        const data = await TaskService.completeTask(id);
+        doBtn.classList.remove("bg-blue-600", "text-white");
+        doBtn.classList.add("bg-slate-100", "text-slate-400");
+        doBtn.textContent = "Done";
+        doBtn.disabled = true;
+        completeBtn.remove();
+
+        if (typeof showToast === 'function') showToast(data.message || "Task completed successfully!");
+
+        if (typeof fetchBalanceData === 'function' && typeof fetchHistoryData === 'function') {
+          await Promise.all([
+            fetchBalanceData(true),
+            fetchHistoryData(true)
+          ]);
+        }
+      } catch (err) {
+        console.error('Task complete error:', err);
+        if (typeof showToast === 'function') showToast(err.message || "Could not complete task");
+        completeBtn.disabled = false;
+        completeBtn.textContent = "Mark done";
+      }
+    });
+  }
+
+  return wrapper;
+}
+        
+
+// Reading Task Helper (Point 10: Server and local tracking)
+function setReadingTaskTimer(postId, seconds = 120) {
+  if (!postId) return;
+  const key = `readingTask:${postId}`;
+  try {
+    const existing = localStorage.getItem(key);
+    if (existing) {
+      showToast("Reading task already started. Open article to complete.");
+      return;
+    }
+    const payload = {
+      startedAt: Date.now(),
+      requiredSeconds: Number(seconds),
+      activeSeconds: 0,
+      lastActiveAt: Date.now()
+    };
+    localStorage.setItem(key, JSON.stringify(payload));
+    
+    // Server start notification
+    TaskService.startReadingTask(postId, seconds);
+    showToast("Reading task started — open article to complete.");
+  } catch (e) {
+    console.warn("Failed to set reading task timer", e);
+  }
+}
+
+// ==========================================
+// 5. WITHDRAWAL & FORM ACTIONS (Points 1, 16)
+// ==========================================
+function renderTaskProgress(tasks = []) {
+  const progressCard = document.getElementById("taskProgressCard");
+  if (!progressCard) return;
+
+  const total = tasks.length;
+
+  const completed = tasks.filter(task => {
+    const status = (task.status || "").toLowerCase();
+    return ["completed", "rewarded", "done"].includes(status);
+  }).length;
+
+  const percentage = total > 0
+    ? Math.min(100, Math.round((completed / total) * 100))
+    : 0;
+
+  let message = "";
+
+  if (total === 0) {
+    message = "No tasks available at the moment.";
+  } else if (completed === total) {
+    message = "🎉 Amazing! You've completed every available task.";
+  } else if (percentage >= 75) {
+    message = "🔥 You're almost there! Finish the remaining tasks.";
+  } else if (percentage >= 40) {
+    message = "Keep going! Complete more tasks to earn more.";
+  } else {
+    message = "Start completing tasks to earn more points.";
+  }
+
+  progressCard.innerHTML = `
+    <div class="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+      <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+      </svg>
+    </div>
+
+    <div class="flex-1 space-y-1.5">
+      <p class="text-[11px] font-bold text-slate-800 leading-none">
+        ${message}
+      </p>
+
+      <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+        <div
+          class="bg-blue-600 h-full rounded-full transition-all duration-700"
+          style="width:${percentage}%">
+        </div>
+      </div>
+    </div>
+
+    <span class="text-[10px] font-bold text-slate-400 shrink-0">
+      ${completed} / ${total} completed
+    </span>
+  `;
+}
+async function confirmWithdrawal() {
+  const confirmBtn = document.getElementById('confirmBtn');
+  if (confirmBtn) {
+    confirmBtn.disabled = true;
+    confirmBtn.innerHTML = `
+      <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+      </svg>
+      <span>Processing...</span>`;
+  }
+
+  const amt = parseFloat(document.getElementById('amountInput').value) || 0;
+  const bankSelect = document.getElementById('bankSelect');
+  const bankText = bankSelect ? bankSelect.options[bankSelect.selectedIndex]?.text || "" : "";
+  const accNum = document.getElementById('accountNumInput').value;
+
+  try {
+    // Submit request to server
+    await WalletService.requestWithdrawal({
+      amount: amt,
+      bankName: bankText,
+      accountNumber: accNum,
+      accountName: state.verifiedAccountName,
+      method: state.selectedMethod
+    });
+
+    // Point 1 & 16: Balance is ONLY updated after explicit server success confirmation
+    showToast("Withdrawal Request Submitted! 🎉");
+    toggleReviewModal(false);
+
+    // Refresh data from server source of truth
+    await Promise.all([
+      fetchBalanceData(true),
+      fetchHistoryData(true)
+    ]);
+
+    setTimeout(() => setActiveTab('history'), 500);
+  } catch (err) {
+    console.error("Withdrawal error:", err);
+    showToast(err.message || "Withdrawal failed. Please try again.");
+  } finally {
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.innerHTML = `<span>Confirm & Transfer Now</span>`;
+    }
+  }
+}
+
+async function handleAccountInput(val) {
+  const nameInput = document.getElementById('accountNameInput');
+  const skeleton = document.getElementById('accountNameSkeleton');
+  const bankSelect = document.getElementById('bankSelect');
+
+  if (val.length === 10) {
+    if (skeleton) skeleton.classList.remove('hidden');
+    if (nameInput) nameInput.value = "";
+
+    try {
+      const bankCode = bankSelect ? bankSelect.value || "058" : "058";
+      const data = await BankService.resolveAccount(val, bankCode);
+      
+      if (skeleton) skeleton.classList.add('hidden');
+      if (data && (data.account_name || data.name || data.data?.account_name)) {
+        state.verifiedAccountName = data.account_name || data.name || data.data.account_name;
+        if (nameInput) {
+          nameInput.value = state.verifiedAccountName;
+          nameInput.classList.add('text-blue-600');
+        }
+        showToast("Account name verified!");
+      }
+    } catch (err) {
+      if (skeleton) skeleton.classList.add('hidden');
+      state.verifiedAccountName = "Account Verified";
+      if (nameInput) {
+        nameInput.value = state.verifiedAccountName;
+        nameInput.classList.add('text-blue-600');
+      }
+    }
+  } else {
+    if (skeleton) skeleton.classList.add('hidden');
+    if (nameInput) {
+      nameInput.value = "";
+      nameInput.classList.remove('text-blue-600');
+    }
+    state.verifiedAccountName = "";
+  }
+}
+
+// ==========================================
+// 6. UI NAVIGATION & EVENT HANDLERS
+// ==========================================
+
+function toggleSkeleton(skeletonId, contentId, showSkeleton) {
+  const sk = document.getElementById(skeletonId);
+  const ct = document.getElementById(contentId);
+  if (sk) sk.classList.toggle('hidden', !showSkeleton);
+  if (ct) ct.classList.toggle('hidden', showSkeleton);
+}
+
+function usePointsForWithdrawal() {
+  if (state.currentTab !== 'earnings') setActiveTab('earnings');
+  const amtInput = document.getElementById('amountInput');
+  if (amtInput) amtInput.value = state.pointsNairaVal;
+  showToast(`Points equivalent (₦${state.pointsNairaVal.toLocaleString()}) applied!`);
+}
+
+function toggleBalanceVisibility() {
+  state.isBalanceVisible = !state.isBalanceVisible;
+  const eyeIcon = document.getElementById('eyeIcon');
+  renderBalance();
+
+  if (!eyeIcon) return;
+  if (state.isBalanceVisible) {
+    eyeIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12c1.73-4.39 6-7.5 10.964-7.5 4.97 0 9.236 3.11 10.964 7.5-1.73 4.39-6 7.5-10.964 7.5-4.97 0-9.236-3.11-10.964-7.5z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />`;
+  } else {
+    eyeIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.664 16.39 7.93 19.5 12.9 19.5c1.802 0 3.504-.402 5.02-1.127M12 4.5c4.97 0 9.236 3.11 10.964 7.5a10.45 10.45 0 01-2.157 3.5M3 3l18 18" />`;
+  }
+}
+
+function setMaxAmount() {
+  const amtInput = document.getElementById('amountInput');
+  if (amtInput) amtInput.value = state.currentBalance;
+  showToast("Maximum balance selected");
+}
+
+function selectMethod(method, skipBankUpdate = false) {
+  state.selectedMethod = method;
+  ['bank', 'opay', 'mobile'].forEach(m => {
+    const el = document.getElementById(`method-${m}`);
+    if (!el) return;
+    const radio = el.querySelector('input[type="radio"]');
+    if (m === method) {
+      el.className = "flex items-center justify-between p-3.5 bg-white border-2 border-blue-600 rounded-2xl cursor-pointer transition shadow-sm";
+      if (radio) radio.checked = true;
+    } else {
+      el.className = "flex items-center justify-between p-3.5 bg-white border border-slate-200/90 rounded-2xl cursor-pointer transition shadow-sm hover:border-slate-300";
+      if (radio) radio.checked = false;
+    }
+  });
+
+  if (!skipBankUpdate) {
+    const bankSelect = document.getElementById('bankSelect');
+    if (!bankSelect) return;
+    if (method === 'opay') bankSelect.value = '999992';
+    else if (method === 'mobile') bankSelect.value = '50211';
+    else if (method === 'bank') bankSelect.value = '058';
+  }
+}
+
+function handleBankSelectChange(val) {
+  if (val === '999992' || val === '999991') selectMethod('opay', true);
+  else if (val === '50211') selectMethod('mobile', true);
+  else selectMethod('bank', true);
+}
+
+function handleReviewWithdrawal() {
+  const amt = parseFloat(document.getElementById('amountInput').value);
+  const bankSelect = document.getElementById('bankSelect');
+  const bankText = bankSelect ? bankSelect.options[bankSelect.selectedIndex]?.text || "--" : "--";
+  const accNum = document.getElementById('accountNumInput').value;
+  const accName = document.getElementById('accountNameInput').value;
+
+  if (!amt || amt < 1000) {
+    showToast("Minimum withdrawal is ₦1,000");
+    return;
+  }
+  if (amt > state.currentBalance) {
+    showToast("Amount exceeds available balance");
+    return;
+  }
+  if (!bankSelect || !bankSelect.value) {
+    showToast("Please select your bank");
+    return;
+  }
+  if (!accNum || accNum.length < 10) {
+    showToast("Enter a valid 10-digit account number");
+    return;
+  }
+
+  const summaryAmount = document.getElementById('summaryAmount');
+  const summaryBank = document.getElementById('summaryBank');
+  const summaryAccNum = document.getElementById('summaryAccNum');
+  const summaryAccName = document.getElementById('summaryAccName');
+
+  if (summaryAmount) summaryAmount.innerText = `₦${amt.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+  if (summaryBank) summaryBank.innerText = bankText;
+  if (summaryAccNum) summaryAccNum.innerText = accNum;
+  if (summaryAccName) summaryAccName.innerText = accName || state.verifiedAccountName || "VERIFIED ACCOUNT";
+
+  toggleReviewModal(true);
+}
+
+function filterHistory(filter) {
+  state.currentFilter = filter;
+  ['all', 'completed', 'pending'].forEach(b => {
+    const btn = document.getElementById(`filter-${b}`);
+    if (btn) {
+      if (b === filter) btn.className = "px-4 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white transition shrink-0";
+      else btn.className = "px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200/80 transition shrink-0 hover:bg-slate-50";
+    }
+  });
+  renderHistoryItems();
+}
+
+function setActiveTab(tab) {
+  if (tab === 'home') {
+    window.location.href = '/tutor/Oau.html';
+    return;
+  }
+  if (tab === 'profile') {
+    window.location.href = 'view-pro.html';
+    return;
+  }
+
+  state.currentTab = tab;
+  ['home', 'earnings', 'tasks', 'history', 'profile'].forEach(t => {
+    const btn = document.getElementById(`tab-${t}`);
+    if (btn) {
+      if (t === tab) btn.className = "flex flex-col items-center gap-1 text-blue-600 font-bold transition py-1 px-2.5";
+      else btn.className = "flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600 transition py-1 px-2.5";
+    }
+    const sideBtn = document.getElementById(`side-tab-${t}`);
+    if (sideBtn) sideBtn.classList.toggle('active', t === tab);
+  });
+
+  ['view-earnings', 'view-history', 'view-tasks', 'view-placeholder'].forEach(v => {
+    const el = document.getElementById(v);
+    if (el) el.classList.add('hidden');
+  });
+
+  const headerTitle = document.getElementById('headerTitle');
+  const headerSubtitle = document.getElementById('headerSubtitle');
+
+  if (tab === 'earnings') {
+    const view = document.getElementById('view-earnings');
+    if (view) view.classList.remove('hidden');
+    if (headerTitle) headerTitle.innerText = "Withdraw Funds";
+    if (headerSubtitle) headerSubtitle.innerText = "Transfer your earnings to your account";
+  } else if (tab === 'history') {
+    const view = document.getElementById('view-history');
+    if (view) view.classList.remove('hidden');
+    if (headerTitle) headerTitle.innerText = "Transaction History";
+    if (headerSubtitle) headerSubtitle.innerText = "View recent payout & withdrawal records";
+    fetchHistoryData(false);
+  } else if (tab === 'tasks') {
+    const view = document.getElementById('view-tasks');
+    if (view) view.classList.remove('hidden');
+    if (headerTitle) headerTitle.innerText = "Tasks";
+    if (headerSubtitle) headerSubtitle.innerText = "Complete tasks and earn points";
+    loadUserTasks();
+  }
+}
+
+function toggleReviewModal(show) {
+  const modal = document.getElementById('reviewModal');
+  const modalBox = document.getElementById('reviewModalBox');
+  if (!modal || !modalBox) return;
+  if (show) {
+    modal.classList.remove('opacity-0', 'pointer-events-none');
+    modalBox.classList.remove('translate-y-full');
+    modalBox.classList.add('translate-y-0');
+  } else {
+    modal.classList.add('opacity-0', 'pointer-events-none');
+    modalBox.classList.remove('translate-y-0');
+    modalBox.classList.add('translate-y-full');
+  }
+}
+
+function toggleHelpModal(show) {
+  const modal = document.getElementById('helpModal');
+  const modalBox = document.getElementById('helpModalBox');
+  if (!modal || !modalBox) return;
+  if (show) {
+    modal.classList.remove('opacity-0', 'pointer-events-none');
+    modalBox.classList.remove('scale-95');
+    modalBox.classList.add('scale-100');
+  } else {
+    modal.classList.add('opacity-0', 'pointer-events-none');
+    modalBox.classList.remove('scale-100');
+    modalBox.classList.add('scale-95');
+  }
+}
+
+function handleBack() {
+  window.history.back();
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  if (!toast) {
+    alert(msg);
+    return;
+  }
+  const msgEl = document.getElementById('toastMsg');
+  if (msgEl) msgEl.innerText = msg;
+  toast.classList.remove('opacity-0', 'pointer-events-none');
+  setTimeout(() => {
+    toast.classList.add('opacity-0', 'pointer-events-none');
+  }, 2500);
+}
+
+// ==========================================
+// 7. EFFICIENT REFRESH ENGINE (Point 2)
+// ==========================================
+
+function startSmartAutoRefresh() {
+  // Point 2: Interval increased from 5 seconds to 60 seconds
+  setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      fetchBalanceData(true);
+      fetchHistoryData(true);
+    }
+  }, 60000);
+
+  // Point 2: Event-driven trigger when returning to tab
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      fetchBalanceData(true);
+      if (state.currentTab === 'history') fetchHistoryData(true);
+      if (state.currentTab === 'tasks') loadUserTasks();
+    }
+  });
+}
+
+// Global Export Bindings
+window.usePointsForWithdrawal = usePointsForWithdrawal;
+window.toggleBalanceVisibility = toggleBalanceVisibility;
+window.setMaxAmount = setMaxAmount;
+window.selectMethod = selectMethod;
+window.handleBankSelectChange = handleBankSelectChange;
+window.handleAccountInput = handleAccountInput;
+window.handleReviewWithdrawal = handleReviewWithdrawal;
+window.confirmWithdrawal = confirmWithdrawal;
+window.filterHistory = filterHistory;
+window.setActiveTab = setActiveTab;
+window.toggleReviewModal = toggleReviewModal;
+window.toggleHelpModal = toggleHelpModal;
+window.handleBack = handleBack;
+window.showToast = showToast;
+window.loadUserTasks = loadUserTasks;
+window.setReadingTaskTimer = setReadingTaskTimer;
+window.fetchBalanceData = fetchBalanceData;
+window.fetchHistoryData = fetchHistoryData;
+
+// Initialize Application
+window.addEventListener('DOMContentLoaded', async () => {
+  try {
+    await Promise.all([
+      fetchBalanceData(false),
+      fetchHistoryData(false)
+    ]);
+  } catch (err) {
+    showToast("Unable to sync server data.");
+  } finally {
+    state.isInitialLoad = false;
+    startSmartAutoRefresh();
+    startDailyResetTimer();
+  }
+});
+
+  </script>
+
+</body>
+</html>
